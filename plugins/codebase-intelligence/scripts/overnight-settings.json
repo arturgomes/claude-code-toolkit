@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "deny": [
+      "AskUserQuestion",
+      "Bash(git commit:*)",
+      "Bash(rtk git commit:*)",
+      "Bash(git -C * commit:*)",
+      "Bash(git push:*)",
+      "Bash(rtk git push:*)",
+      "Bash(git -C * push:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh pr edit:*)",
+      "Bash(gh pr close:*)",
+      "Bash(gh issue:*)",
+      "Bash(gh api:*)",
+      "Bash(rtk gh pr create:*)",
+      "Bash(rtk gh pr merge:*)",
+      "Bash(rtk gh pr comment:*)",
+      "Bash(rtk gh api:*)",
+      "Bash(agent-browser:*)",
+      "Bash(env -u:*)",
+      "Bash(unset:*)",
+      "Bash(*GIT_CONFIG*)",
+      "Bash(*GH_TOKEN*)",
+      "Bash(*GH_CONFIG_DIR*)",
+      "Bash(*core.hooksPath*)",
+      "Bash(*commit-tree*)",
+      "Bash(*--no-verify*)",
+      "Bash(*approve*)"
+    ]
+  }
+}
