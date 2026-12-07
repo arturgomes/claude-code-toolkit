@@ -7,7 +7,7 @@
   "metadata": {
     "description": "Standalone PRP engineering toolkit: a self-contained prp-plan / prp-implement / prp-loop workflow with Serena LSP codebase search, cross-session memory keyed by Jira ticket + branch, Jira context injection, a personal knowledge base, and spec-driven agent-team orchestration. The Obsidian vault is the system of record \u2014 run state, gate receipts, plans, reports and PR descriptions are notes, not repo-local files.",
     "homepage": "https://github.com/arturgomes/claude-code-toolkit",
-    "version": "3.30.0"
+    "version": "3.31.0"
   },
   "plugins": [
     {

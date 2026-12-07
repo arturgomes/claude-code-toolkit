@@ -591,7 +591,7 @@ claude mcp add atlassian \
 
 ## Commands & skills
 
-**Commands**: `/prp-plan` · `/prp-implement` · `/prp-loop` · `/prp-lean` · `/prp-fix` · `/prp-orchestrate` · `/prp-epic` · `/prp-checkup` · `/setup-kb` · `/doctor`
+**Commands**: `/prp-plan` · `/prp-implement` · `/prp-loop` · `/prp-lean` · `/prp-fix` · `/prp-investigate` · `/prp-orchestrate` · `/prp-epic` · `/prp-checkup` · `/setup-kb` · `/doctor`
 
 | Skill | Purpose |
 |---|---|
