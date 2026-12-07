@@ -7,6 +7,15 @@ structural search** (single tier). Cross-session memory lives in an Obsidian vau
 the `ultimate-obsidian` MCP. **No prp-core (or any other plugin) required.**
 
 **Version history**
+- **v3.32.0** — **`/prp-investigate`: overnight investigations, one morning briefing, nothing committed
+  until you approve.** `scripts/overnight-investigate.sh` runs a JQL nightly (systemd user timer,
+  `--install-timer`), then one headless `/prp-investigate <TICKET>` per ticket in sequence: root cause
+  with evidence, a recommendation per open decision, a fix left **uncommitted** in an
+  `investigate/<TICKET>` worktree, a vault report. `/prp-investigate --briefing <date>` turns the night
+  into `morning-briefing.md` with an Approve checklist. New **approval-gate** hook: commit, push and PR
+  for an investigation are denied until `- [x] approve <TICKET>` is ticked, then the user confirms in
+  the UI; overnight (`OVERNIGHT_RUN=1`) every commit/push/PR is denied. Overnight writes are blocked
+  mechanically (dead push URLs, refusing commit hooks, no gh token, MCP allowlist rebuilt each night).
 - **v3.31.0** — **`/prp-epic --create` writes the work list; `--ship stacked` lands it as one GitHub stack.**
   `--create <goal | EPIC-KEY | KEY KEY …>` decomposes into XS–M vertical slices (each with outcome,
   acceptance, verify) and writes a reviewable `<slug>.epic.md` (vault `02-Notes/Plans/` by default, or
