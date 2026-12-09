@@ -241,6 +241,18 @@ repos:
     rulebook:
       - "CLAUDE.md"                               # no .github rulebook in this repo
 
+# --- ship: project particularities read by /ship Step 0 -----------------------------------
+# Matched by repo name (the main checkout's folder), not by --preset: /ship has no preset flag.
+# Local CI-parity checks run out of memory on dev machines for these repos, so CI is the gate:
+# /ship opens the PR without the local pre-PR gate, watches every check and bot comment, and asks
+# for approval in Slack only once all of it is green and every review thread is resolved.
+ship:
+  repos: [seathq-be-v3, seathq-core-v3, seathq-fe, primary-db-v3]
+  local_pre_pr_gate: false
+  approval_request:
+    slack_channel: "#pr-approvals"
+    message: "Please approve: {pr_url}"
+
 # --- where seathq's MUST/SHOULD rules live (mediator parses ALL of these) -----------------
 # seathq repos carry rules as GitHub Copilot instruction files (.github/instructions/*.instructions.md,
 # each with an applyTo glob + check IDs like FQ-1) plus a repo-wide copilot-instructions.md, in

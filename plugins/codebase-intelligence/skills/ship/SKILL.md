@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Scan changes, commit, push, run parallel review fan-out (function/test/security), create a PR, then watch its pipelines and bot reviews until all green — with confirmation at each step
+description: Scan changes, commit, push, run parallel review fan-out (function/test/security), create a PR, then watch its pipelines and bot reviews until all green — with confirmation at each step. Honors a project's ship profile in presets/*.yaml (skip the local gate, post a Slack approval request once all green)
 argument-hint: "[optional commit message or PR title]"
 disable-model-invocation: true
 allowed-tools:
@@ -19,22 +19,41 @@ allowed-tools:
   - Bash(gh pr checks *)
   - Bash(gh run view *)
   - Bash(gh run list *)
+  # Step 5 — review threads (list unresolved, resolve after a decision)
+  - Bash(gh api *)
   # Step 3a pre-PR gate — read-only project toolchain (typecheck / lint / build / test)
   - Bash(npm ci *)
   - Bash(npm run *)
   - Bash(npm test *)
   - Bash(npx *)
   - Bash(node -e *)
-version: 2.3.0
+version: 2.4.0
 ---
 
 Ship the current changes through commit, push, and PR creation. Confirm with the user before each step using the AskUserQuestion tool.
+
+## Step 0: Load the project profile
+
+Some projects set their own shipping rules in a preset's `ship:` block. Find it before Step 1:
+
+1. Repo name = the main checkout's folder, also inside a worktree:
+   `basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"`.
+2. Read every `../../presets/*.yaml`. The profile is the `ship:` block whose `repos:` list contains
+   that exact name. A name that only looks similar (`seathq-be` vs `seathq-be-v3`) is not a match.
+3. State the result in one line: `Profile: <preset> (<repo>)` or `Profile: none (<repo>)`.
+
+| Profile field | Effect |
+|---|---|
+| none found | every step below runs as written |
+| `local_pre_pr_gate: false` | Step 3a is not run locally; CI is the gate (see Step 3a) |
+| `approval_request` | Step 6 runs after Step 5 is done |
 
 ## Step 1: Scan
 
 - Run `git status`, `git diff`, `git log --oneline -5`
 - Summarise changes (modified / added / deleted / untracked)
-- If no changes, stop
+- If there are no uncommitted changes, no commits ahead of the base, and no open PR for the branch,
+  stop. Committed-and-pushed work with no PR goes on to Step 4; an open PR goes on to Step 5
 
 ## Step 2: Stage & Commit
 
@@ -67,7 +86,13 @@ Ship the current changes through commit, push, and PR creation. Confirm with the
 
 ## Step 3a: Pre-PR gate (MANDATORY — runs before the fan-out, never skipped)
 
-`Skill(codebase-intelligence:pre-pr-gate)` on the pushed HEAD, once per repo with diffs.
+**Profile with `local_pre_pr_gate: false`:** do not run the gate or any local typecheck, lint, build
+or test command (they run out of memory on this machine; the project chose CI as the gate). Put this
+line in the PR body's Pre-PR gate section instead of a receipt:
+`Not run locally (project profile: local_pre_pr_gate false); CI checks are the gate.`
+Then go to Step 3b. Step 5 still has to see every check green.
+
+Every other case: `Skill(codebase-intelligence:pre-pr-gate)` on the pushed HEAD, once per repo with diffs.
 
 Mechanical, non-negotiable, and **not subject to the Step 3b skip rule**: the fan-out below may be
 skipped for a tiny PR, but the gate may not. A one-line change that deletes an import breaks the build
@@ -134,7 +159,8 @@ fixes (`../../shared/atomic-commit.md`, the caps). Surviving findings go into th
 
 ## Step 4: Pull Request
 
-- Check if PR exists for this branch via `gh pr view`. If yes, show URL and stop.
+- Check if PR exists for this branch via `gh pr view`. If yes, show its URL, skip the rest of this
+  step, and continue with Step 5 on that PR.
 - **Draft the title and body with `Skill(codebase-intelligence:pr-description)` — always, for every
   PR, without asking whether to use it.** It analyses ALL commits on this branch against the real
   merge-base (not just the latest commit), derives the mandatory `[TICKET] task description` title
@@ -143,7 +169,8 @@ fixes (`../../shared/atomic-commit.md`, the caps). Surviving findings go into th
   - the **Pre-PR gate** receipt block from Step 3a verbatim, one per repo (mandatory). This is what
     lets reviewers and the PR bots skip re-deriving these checks: every layer's verbatim command, its
     exit code, and the repo's own rule IDs already answered. A PR body without a receipt block whose
-    SHA matches the pushed HEAD is incomplete.
+    SHA matches the pushed HEAD is incomplete. With a profile `local_pre_pr_gate: false`, hand it the
+    Step 3a "Not run locally" line instead.
   - the **Review fan-out** result from Step 3b (mandatory):
     ```
     ## Review fan-out
@@ -178,12 +205,43 @@ on the existing PR when Step 4 found one.
 3. **Bot comments.** Once checks settle, run `Skill(codebase-intelligence:prp-pr-review)` on the PR
    (Copilot, Cursor bugbot, human reviewers). Bots can lag the checks: if it finds nothing, wait about
    5 minutes and fetch once more before accepting zero. Every comment is applied or rejected with a
-   one-line reason — none left open.
+   one-line reason — none left open. After its decision is replied (and any fix pushed), resolve the
+   review thread:
+   ```bash
+   # unresolved threads on the PR (repeat until this prints 0)
+   gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){reviewThreads(first:100){nodes{id isResolved path comments(first:1){nodes{author{login} body}}}}}}}' \
+     -f o=<owner> -f r=<repo> -F n=<PR> --jq '[.data.repository.pullRequest.reviewThreads.nodes[]|select(.isResolved|not)]|length'
+   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
+   ```
 4. **Loop.** Any push restarts the pipelines and the bots: go back to 1. Stop after 5 cycles and hand
    the open items to the user.
 5. **Done** only when every check has passed on the latest HEAD **and** no bot or reviewer comment is
    unresolved. Report each check with its run URL and each comment with its decision. Anything not
    green is stated as not green, never summarised as "mostly passing".
+
+## Step 6: Approval request (only with a profile `approval_request`)
+
+Runs once, after Step 5 is done. Re-check on the latest HEAD right before posting; all three must hold:
+
+1. `gh pr checks <PR>` exits 0 (no failed, no pending check);
+2. the unresolved-thread query from Step 5 prints `0`;
+3. every bot and reviewer comment has its decision from Step 5.
+
+If any fails, do not post; go back to Step 5. When all hold, post **without asking** (the profile is
+the user's standing approval for this one message):
+
+- **Text:** the profile `message` with `{pr_url}` replaced by the PR URL, e.g.
+  `Please approve: https://github.com/org/repo/pull/174`. That exact string is the whole message:
+  nothing before or after it, no "posted with"/"sent using"/"enviado usando" footer, no tool or
+  assistant name, no emoji.
+- **Where:** the profile `slack_channel`, through a Slack send-message tool (ToolSearch `+slack send`).
+- **No Slack send tool** (only an authenticate tool, or none): do not post anywhere else. Tell the user
+  Slack is not connected and give them the exact message to paste.
+- **Once per PR:** before posting, check the PR's vault description note for `approval_requested:`;
+  if present, skip. After posting, add `approval_requested: {YYYY-MM-DD}` to that note's frontmatter.
+  No vault note for this PR: ask the user before posting (nothing records an earlier post).
+
+Report the channel and the message as sent.
 
 ## Rules
 
@@ -192,7 +250,8 @@ on the existing PR when Step 4 found one.
 - NEVER force-push
 - NEVER commit .env, secrets, or credential files
 - If the user says "skip" at any step, skip that step and move to the next — **except Step 3a**: the
-  pre-PR gate is not skippable and a 🔴 verdict blocks PR creation. If the user insists on opening a PR
+  pre-PR gate is not skippable (only a project profile with `local_pre_pr_gate: false` replaces it,
+  and then CI must be green in Step 5) and a 🔴 verdict blocks PR creation. If the user insists on opening a PR
   over a 🔴, say plainly which blockers are unresolved, put them at the top of the PR body, and mark the
   PR a draft.
 - NEVER weaken a gate, lint severity, or rule glob, and never add `@ts-ignore` / `eslint-disable` /

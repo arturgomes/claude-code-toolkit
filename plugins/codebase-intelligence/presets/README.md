@@ -67,6 +67,13 @@ repos:                         # OPTIONAL but STRONGLY recommended — per-repo 
     blocking_rule_families: ["FR-1", ...]   # rule IDs treated as MUST for this repo
     notes: ["<cross-repo or gate caveat>"]
 
+ship:                          # OPTIONAL — project particularities, read by /ship Step 0
+  repos: [<repo-name>, ...]    #   main-checkout folder names this block applies to (no --preset needed)
+  local_pre_pr_gate: false     #   false = skip Step 3a locally (e.g. local OOM); CI becomes the gate
+  approval_request:            #   OPTIONAL — posted once, only when every check is green on HEAD
+    slack_channel: "#channel"  #   and every review thread is resolved
+    message: "Please approve: {pr_url}"   # sent verbatim; {pr_url} is the only placeholder
+
 baseline_rules: true           # OPTIONAL (default true) — apply the project-agnostic JS/TS floor
                                #   (skills/mediator/references/baseline-js-ts.md, JT-* ids) on top of
                                #   whatever the repo ships. A repo with no rulebook classifies to
