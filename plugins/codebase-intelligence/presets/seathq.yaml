@@ -244,13 +244,14 @@ repos:
 # --- ship: project particularities read by /ship Step 0 -----------------------------------
 # Matched by repo name (the main checkout's folder), not by --preset: /ship has no preset flag.
 # Local CI-parity checks run out of memory on dev machines for these repos, so CI is the gate:
-# /ship opens the PR without the local pre-PR gate, watches every check and bot comment, and asks
-# for approval in Slack only once all of it is green and every review thread is resolved.
+# /ship opens the PR without the local pre-PR gate, watches every check and bot comment, and drafts
+# the approval request in Slack only once all of it is green and every review thread is resolved.
 ship:
   repos: [seathq-be-v3, seathq-core-v3, seathq-fe, primary-db-v3]
   local_pre_pr_gate: false
   approval_request:
     slack_channel: "#pr-approvals"
+    slack_channel_id: C0C1TB1TLGH     # /ship saves a Slack draft here; the user presses Send
     message: "Please approve: {pr_url}"
 
 # --- where seathq's MUST/SHOULD rules live (mediator parses ALL of these) -----------------

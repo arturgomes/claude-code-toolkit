@@ -70,9 +70,11 @@ repos:                         # OPTIONAL but STRONGLY recommended — per-repo 
 ship:                          # OPTIONAL — project particularities, read by /ship Step 0
   repos: [<repo-name>, ...]    #   main-checkout folder names this block applies to (no --preset needed)
   local_pre_pr_gate: false     #   false = skip Step 3a locally (e.g. local OOM); CI becomes the gate
-  approval_request:            #   OPTIONAL — posted once, only when every check is green on HEAD
+  approval_request:            #   OPTIONAL — drafted once, only when every check is green on HEAD
     slack_channel: "#channel"  #   and every review thread is resolved
-    message: "Please approve: {pr_url}"   # sent verbatim; {pr_url} is the only placeholder
+    slack_channel_id: C0123ABC #   /ship saves a Slack draft there; the user presses Send (the MCP
+                               #   send tool would append "Sent using @Claude")
+    message: "Please approve: {pr_url}"   # drafted verbatim; {pr_url} is the only placeholder
 
 baseline_rules: true           # OPTIONAL (default true) — apply the project-agnostic JS/TS floor
                                #   (skills/mediator/references/baseline-js-ts.md, JT-* ids) on top of

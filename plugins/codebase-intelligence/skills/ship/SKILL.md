@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Scan changes, commit, push, run parallel review fan-out (function/test/security), create a PR, then watch its pipelines and bot reviews until all green — with confirmation at each step. Honors a project's ship profile in presets/*.yaml (skip the local gate, post a Slack approval request once all green)
+description: Scan changes, commit, push, run parallel review fan-out (function/test/security), create a PR, then watch its pipelines and bot reviews until all green — with confirmation at each step. Honors a project's ship profile in presets/*.yaml (skip the local gate, draft a Slack approval request once all green)
 argument-hint: "[optional commit message or PR title]"
 disable-model-invocation: true
 allowed-tools:
@@ -27,7 +27,7 @@ allowed-tools:
   - Bash(npm test *)
   - Bash(npx *)
   - Bash(node -e *)
-version: 2.4.0
+version: 2.5.0
 ---
 
 Ship the current changes through commit, push, and PR creation. Confirm with the user before each step using the AskUserQuestion tool.
@@ -46,7 +46,7 @@ Some projects set their own shipping rules in a preset's `ship:` block. Find it 
 |---|---|
 | none found | every step below runs as written |
 | `local_pre_pr_gate: false` | Step 3a is not run locally; CI is the gate (see Step 3a) |
-| `approval_request` | Step 6 runs after Step 5 is done |
+| `approval_request` | Step 6 drafts the approval message in Slack after Step 5 is done |
 
 ## Step 1: Scan
 
@@ -221,27 +221,29 @@ on the existing PR when Step 4 found one.
 
 ## Step 6: Approval request (only with a profile `approval_request`)
 
-Runs once, after Step 5 is done. Re-check on the latest HEAD right before posting; all three must hold:
+Runs once, after Step 5 is done. Re-check on the latest HEAD right before drafting; all three must hold:
 
 1. `gh pr checks <PR>` exits 0 (no failed, no pending check);
 2. the unresolved-thread query from Step 5 prints `0`;
 3. every bot and reviewer comment has its decision from Step 5.
 
-If any fails, do not post; go back to Step 5. When all hold, post **without asking** (the profile is
-the user's standing approval for this one message):
+If any fails, do not draft; go back to Step 5. When all hold, write the draft **without asking** (a
+draft sends nothing: the user reads it and presses Send in Slack, so it goes out as them):
 
 - **Text:** the profile `message` with `{pr_url}` replaced by the PR URL, e.g.
   `Please approve: https://github.com/org/repo/pull/174`. That exact string is the whole message:
-  nothing before or after it, no "posted with"/"sent using"/"enviado usando" footer, no tool or
-  assistant name, no emoji.
-- **Where:** the profile `slack_channel`, through a Slack send-message tool (ToolSearch `+slack send`).
-- **No Slack send tool** (only an authenticate tool, or none): do not post anywhere else. Tell the user
-  Slack is not connected and give them the exact message to paste.
-- **Once per PR:** before posting, check the PR's vault description note for `approval_requested:`;
-  if present, skip. After posting, add `approval_requested: {YYYY-MM-DD}` to that note's frontmatter.
-  No vault note for this PR: ask the user before posting (nothing records an earlier post).
+  nothing before or after it, no tool or assistant name, no emoji.
+- **Where:** a Slack **draft** in the profile `slack_channel_id` (`slack_channel` is its display name),
+  through the Slack draft tool (ToolSearch `+slack draft`, e.g. `slack_send_message_draft`). Never use a
+  Slack send-message tool for this: it posts at once and appends "Sent using @Claude".
+- **Draft already exists in that channel** (`attached_draft_exists`): do not overwrite it. Tell the user
+  and give them the text to paste.
+- **No Slack draft tool** (only an authenticate tool, or none): give the user the exact text to paste.
+- **Once per PR:** before drafting, check the PR's vault description note for `approval_drafted:`; if
+  present, skip. After drafting, add `approval_drafted: {YYYY-MM-DD}` to that note's frontmatter. No vault
+  note for this PR: ask the user before drafting.
 
-Report the channel and the message as sent.
+Report the channel and the draft text, and tell the user the draft is waiting for them to send.
 
 ## Rules
 
