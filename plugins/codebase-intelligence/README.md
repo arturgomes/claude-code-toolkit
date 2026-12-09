@@ -7,6 +7,12 @@ structural search** (single tier). Cross-session memory lives in an Obsidian vau
 the `ultimate-obsidian` MCP. **No prp-core (or any other plugin) required.**
 
 **Version history**
+- **v3.33.0** — **`/ship` reads a project ship profile.** A preset's `ship:` block, matched by the
+  main checkout's folder name, can turn off the local pre-PR gate (`local_pre_pr_gate: false`, for repos
+  whose local checks run out of memory: CI becomes the gate) and set an `approval_request`. Step 5 now
+  resolves every review thread after its decision; new Step 6 posts the profile's message to Slack
+  verbatim, once per PR, only when every check is green on HEAD and no thread is unresolved. The seathq
+  preset sets it for seathq-be-v3, seathq-core-v3, seathq-fe and primary-db-v3 (`#pr-approvals`).
 - **v3.32.0** — **`/prp-investigate`: overnight investigations, one morning briefing, nothing committed
   until you approve.** `scripts/overnight-investigate.sh` runs a JQL nightly (systemd user timer,
   `--install-timer`), then one headless `/prp-investigate <TICKET>` per ticket in sequence: root cause
