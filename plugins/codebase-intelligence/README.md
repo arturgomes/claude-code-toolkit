@@ -7,6 +7,9 @@ structural search** (single tier). Cross-session memory lives in an Obsidian vau
 the `ultimate-obsidian` MCP. **No prp-core (or any other plugin) required.**
 
 **Version history**
+- **v3.34.0** — **`/ship` drafts the approval request instead of posting it.** Step 6 saves
+  `Please approve: <url>` as a Slack draft in the profile channel and you press Send, so it goes out as
+  you. The Slack connector's send tool appends "Sent using @Claude", so it is no longer used.
 - **v3.33.0** — **`/ship` reads a project ship profile.** A preset's `ship:` block, matched by the
   main checkout's folder name, can turn off the local pre-PR gate (`local_pre_pr_gate: false`, for repos
   whose local checks run out of memory: CI becomes the gate) and set an `approval_request`. Step 5 now
